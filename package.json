@@ -1,0 +1,16 @@
+{
+  "name": "roamfi-monorepo",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev:api": "pnpm --filter @roamfi/api start:dev",
+    "dev:web": "pnpm --filter @roamfi/web dev",
+    "build": "pnpm --filter @roamfi/api build && pnpm --filter @roamfi/web build",
+    "test": "pnpm --filter @roamfi/api test",
+    "db:generate": "pnpm --filter @roamfi/api prisma:generate",
+    "db:migrate": "pnpm --filter @roamfi/api prisma:migrate",
+    "db:seed": "pnpm --filter @roamfi/api prisma:seed",
+    "infra:up": "docker compose up -d",
+    "infra:down": "docker compose down"
+  }
+}
