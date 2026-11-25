@@ -1,0 +1,82 @@
+{
+  "name": "RoamFi - CMS Content Published",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "roamfi-cms-published",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-cms-published",
+      "name": "Webhook: CMS Published",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nconst data = payload.data || {};\n\nreturn [{\n  json: {\n    event: 'cms.published',\n    referenceId: payload.referenceId || data.slug,\n    fulfillmentNotes: `Published guide \"${data.title}\" indexed and queued for newsletter broadcast.`,\n    metadata: {\n      category: data.category,\n      slug: data.slug,\n      indexedAt: new Date().toISOString()\n    }\n  }\n}];"
+      },
+      "id": "code-format-cms",
+      "name": "Format Broadcast Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:4000/api/automation/callback",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "roamfi_n8n_callback_secret"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "http-cms-callback",
+      "name": "Acknowledge to RoamFi API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook: CMS Published": {
+      "main": [
+        [
+          {
+            "node": "Format Broadcast Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Broadcast Payload": {
+      "main": [
+        [
+          {
+            "node": "Acknowledge to RoamFi API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1"
+}

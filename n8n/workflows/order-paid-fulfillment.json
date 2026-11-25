@@ -1,0 +1,82 @@
+{
+  "name": "RoamFi - Order Paid Fulfillment",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "roamfi-order-paid",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-order-paid",
+      "name": "Webhook: Order Paid",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $input.first().json.body || $input.first().json;\nconst data = payload.data || {};\nconst isEsim = data.planType === 'ESIM';\nconst suffix = Math.random().toString(36).substring(2, 8).toUpperCase();\n\nconst fulfillmentCode = isEsim\n  ? `LPA:1$smdp.roamfi.id$${data.orderCode}-${suffix}`\n  : `PICKUP-CGK-${(data.orderCode || '0000').slice(-4)}-${suffix}`;\n\nconst fulfillmentNotes = isEsim\n  ? `eSIM profile provisioned via n8n for ${data.destination}. Scan QR or enter LPA code in device cellular settings.`\n  : `Pocket WiFi router reserved at Terminal 3 Counter via n8n for ${data.customerName} (${data.days} days).`;\n\nreturn [{\n  json: {\n    event: 'order.paid',\n    referenceId: payload.referenceId || data.orderCode,\n    fulfillmentCode,\n    fulfillmentNotes,\n    metadata: {\n      channel: isEsim ? 'esim_provisioning' : 'router_dispatch',\n      customerEmail: data.customerEmail,\n      processedBy: 'n8n-roamfi-fulfillment'\n    }\n  }\n}];"
+      },
+      "id": "code-provision",
+      "name": "Generate Provisioning Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:4000/api/automation/callback",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-n8n-secret",
+              "value": "roamfi_n8n_callback_secret"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "http-callback-api",
+      "name": "Callback RoamFi API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [760, 300],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook: Order Paid": {
+      "main": [
+        [
+          {
+            "node": "Generate Provisioning Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Provisioning Code": {
+      "main": [
+        [
+          {
+            "node": "Callback RoamFi API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1"
+}
