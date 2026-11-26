@@ -1,0 +1,245 @@
+{
+  "info": {
+    "_postman_id": "9f8c2b10-5c4a-4b92-9d71-roamfi2026api",
+    "name": "RoamFi Travel WiFi & eSIM API",
+    "description": "Complete Postman Collection for RoamFi Backend API (Auth, Catalog, CMS, External FX & Countries, Orders, Midtrans & HMAC Payments, and n8n Automation).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "sessionToken",
+      "value": ""
+    },
+    {
+      "key": "orderCode",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth",
+      "item": [
+        {
+          "name": "Login Admin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.accessToken) { pm.collectionVariables.set('token', res.accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@roamfi.id\",\n  \"password\": \"admin123\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Current Profile",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/auth/me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Catalog (Travel Plans)",
+      "item": [
+        {
+          "name": "List Active Plans",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/plans"
+          }
+        },
+        {
+          "name": "Get Plan by Slug",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/plans/japan-unlimited-5g-esim"
+          }
+        },
+        {
+          "name": "Create Plan (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": "{{baseUrl}}/plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"slug\": \"thailand-unlimited-5g-esim\",\n  \"name\": \"Thailand Unlimited 5G eSIM\",\n  \"type\": \"ESIM\",\n  \"countryCode\": \"TH\",\n  \"destination\": \"Thailand\",\n  \"dataQuota\": \"Unlimited 5G\",\n  \"speedSpec\": \"5G via AIS\",\n  \"pricePerDayIdr\": 35000,\n  \"minDays\": 2,\n  \"maxDays\": 30,\n  \"description\": \"Instant 5G eSIM for Bangkok, Phuket, and Chiang Mai.\",\n  \"features\": [\"Instant QR Activation\", \"Hotspot Enabled\"]\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. External APIs (FX & Countries)",
+      "item": [
+        {
+          "name": "Live FX Rates (Frankfurter API)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/external/rates?base=IDR"
+          }
+        },
+        {
+          "name": "Country Metadata (REST Countries API)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/external/countries/JP"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Orders & Checkout",
+      "item": [
+        {
+          "name": "Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.order && res.order.payment) {",
+                  "  pm.collectionVariables.set('sessionToken', res.order.payment.sessionToken);",
+                  "  pm.collectionVariables.set('orderCode', res.order.orderCode);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"planSlug\": \"japan-unlimited-5g-esim\",\n  \"customerName\": \"Budi Santoso\",\n  \"customerEmail\": \"budi@example.com\",\n  \"customerPhone\": \"+6281234567890\",\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2026-12-05\",\n  \"quantity\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Get Order by Code",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/orders/{{orderCode}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Payment Gateway (Midtrans & Sandbox)",
+      "item": [
+        {
+          "name": "Get Checkout Session",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/payments/sessions/{{sessionToken}}"
+          }
+        },
+        {
+          "name": "Create Midtrans Snap Token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/payments/sessions/{{sessionToken}}/midtrans-snap"
+          }
+        },
+        {
+          "name": "Verify Midtrans Status (Core API)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/payments/sessions/{{sessionToken}}/midtrans-verify"
+          }
+        },
+        {
+          "name": "Simulate Payment (Built-in HMAC Fallback)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/payments/sessions/{{sessionToken}}/simulate",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"outcome\": \"PAID\",\n  \"method\": \"QRIS\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. CMS & n8n Automation",
+      "item": [
+        {
+          "name": "Public CMS Articles",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cms/articles"
+          }
+        },
+        {
+          "name": "Public Hero Banners",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cms/banners"
+          }
+        },
+        {
+          "name": "Admin Dashboard KPIs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/cms/admin/stats"
+          }
+        },
+        {
+          "name": "List n8n Automation Logs (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/automation/logs"
+          }
+        },
+        {
+          "name": "n8n Webhook Callback",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "x-n8n-secret", "value": "roamfi_n8n_callback_secret" }
+            ],
+            "url": "{{baseUrl}}/automation/callback",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event\": \"order.paid\",\n  \"referenceId\": \"{{orderCode}}\",\n  \"fulfillmentCode\": \"LPA:1$smdp.roamfi.id$TEST-01\",\n  \"fulfillmentNotes\": \"eSIM provisioned via n8n\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
