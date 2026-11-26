@@ -2,6 +2,8 @@
 
 Toko online sewa Pocket WiFi dan eSIM untuk traveler, lengkap dengan CMS admin.
 
+![RoamFi Preview](docs/preview.gif)
+
 Pengunjung memilih paket, mengisi tanggal perjalanan, lalu membayar lewat Midtrans. Setelah pembayaran berhasil, n8n membuat kode aktivasi eSIM atau kode pengambilan WiFi secara otomatis. Admin mengelola paket, konten, pesanan, dan log otomasi dari CMS.
 
 ## Stack
@@ -45,6 +47,19 @@ apps/
 n8n/workflows/      workflow n8n siap import
 postman/            Postman Collection v2.1 siap import
 ```
+
+**Skema Database (PostgreSQL + Prisma)**
+- `User`: Akun admin dan pelanggan dengan role (`ADMIN`, `CUSTOMER`)
+- `Plan`: Katalog paket eSIM dan Pocket WiFi (tarif harian IDR, kuota, batas hari sewa)
+- `Order` & `Payment`: Transaksi pemesanan (1:1), token sesi checkout, referensi Midtrans, dan kode aktivasi hasil fulfillment n8n
+- `CmsArticle` & `CmsBanner`: Konten panduan perjalanan (`DRAFT` / `PUBLISHED`) dan konfigurasi hero storefront
+- `AutomationLog`: Audit log setiap pengiriman webhook ke n8n beserta status HTTP, payload, dan data callback
+
+**Keputusan Arsitektur**
+- **Server-Side Pricing**: Total biaya dihitung murni di backend dari tarif database dan selisih tanggal sewa (`minDays`..`maxDays`), tidak mempercayai nominal dari client
+- **Idempotent Payment Handling**: Pembayaran yang sudah berstatus final (`PAID`, `FAILED`, `EXPIRED`) diabaikan jika menerima duplikasi notifikasi webhook
+- **Fault-Tolerant External API**: Integrasi Frankfurter dan REST Countries dilengkapi in-memory TTL cache, batas waktu request, dan data cadangan lokal jika API eksternal gangguan
+- **Auditable Automation**: Setiap trigger ke n8n tercatat di `AutomationLog` dan bisa di-retry dari dashboard admin jika n8n sedang offline
 
 ## Alur Pembayaran
 
